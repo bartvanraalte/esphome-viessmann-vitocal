@@ -74,4 +74,4 @@ Needs a C++ compiler and a Python with ESPHome installed (`PYTHON=/path/to/pytho
 
 ## Licence
 
-Not chosen yet. Until there is a LICENSE file, no permission to reuse this code is given.
+[MIT](LICENSE).
