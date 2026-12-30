@@ -1,0 +1,16 @@
+# expect: controller switches must use restore_mode: DISABLED
+uart:
+  tx_pin: GPIO17
+  rx_pin: GPIO16
+  baud_rate: 4800
+  parity: EVEN
+  stop_bits: 2
+
+vitotronic:
+  expected_device_id: 0x204D
+
+switch:
+  - platform: vitotronic
+    name: DHW with electric heating
+    address: 0x6015
+    restore_mode: RESTORE_DEFAULT_ON

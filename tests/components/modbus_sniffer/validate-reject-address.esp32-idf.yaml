@@ -1,0 +1,7 @@
+# expect: must be at most 247
+uart:
+  rx_pin: GPIO16
+  baud_rate: 19200
+
+modbus_sniffer:
+  address: 248

@@ -1,0 +1,8 @@
+# expect: ea1 needs 'transmit: true'
+uart:
+  rx_pin: GPIO16
+  baud_rate: 1200
+  parity: EVEN
+
+kmbus:
+  ea1: {}

@@ -1,0 +1,186 @@
+# Bus bridge: an M5Stack AtomS3 Lite (ESP32-S3) with
+# - a MikroE M-Bus Slave Click on the KM-BUS (plug 145): answers the controller as a Vitotrol 200-A and hands it a
+#   room temperature from Home Assistant;
+# - an M5Stack RS485 unit on the outdoor unit's Modbus (plug 241): listens only.
+# Wiring and the coding the controller needs: docs/km-bus.md and docs/outdoor-unit-modbus.md. The two halves are
+# independent; delete the one you don't use.
+#
+# Copy secrets.yaml.example to secrets.yaml first.
+
+substitutions:
+  # The Home Assistant sensor (°C) the heat pump should see as room temperature.
+  room_temperature_entity: sensor.room_temperature
+
+esphome:
+  name: vitocal-bus-bridge
+  friendly_name: Vitocal bus bridge
+
+esp32:
+  variant: esp32s3
+  flash_size: 8MB
+  framework:
+    type: esp-idf
+
+logger:
+
+api:
+  encryption:
+    key: !secret api_encryption_key
+
+ota:
+  - platform: esphome
+    encryption:
+
+wifi:
+  ssid: !secret wifi_ssid
+  password: !secret wifi_password
+  ap:
+    password: !secret ap_password
+
+captive_portal:
+
+external_components:
+  - source:
+      type: local
+      path: ../components
+    components: [kmbus, modbus_sniffer]
+
+uart:
+  # KM-BUS, 1200 baud 8E1.
+  - id: uart_kmbus
+    baud_rate: 1200
+    parity: EVEN
+    rx_pin:
+      number: GPIO6 # the Click's output, printed "RX"
+      mode: { input: true, pullup: true }
+    tx_pin: GPIO5 # the Click's input, printed "TX"
+  # Outdoor unit, 19200 8E1. Nothing is ever sent: tx_pin only idles high, which keeps the RS485 unit's driver off.
+  - id: uart_outdoor
+    baud_rate: 19200
+    parity: EVEN
+    rx_pin:
+      number: GPIO1
+      mode: { input: true, pullup: true }
+    tx_pin: GPIO2
+    rx_buffer_size: 512
+
+kmbus:
+  - id: kmbus_bus
+    uart_id: uart_kmbus
+    transmit: true
+    vitotrol:
+      room_temperature: ha_room_temperature
+      # Without a valid value from Home Assistant for this long, the node goes silent; the controller then drops the
+      # remote control and runs on its heating curve.
+      timeout: 30min
+
+modbus_sniffer:
+  - id: outdoor_unit
+    uart_id: uart_outdoor
+    address: 30
+    timeout: 60s
+    update_interval: 10s
+    registers: [0x015C, 0x012F, 0x01E3] # for the lambdas below
+
+sensor:
+  - platform: homeassistant
+    id: ha_room_temperature
+    entity_id: ${room_temperature_entity}
+    internal: true
+  - platform: kmbus
+    kmbus_id: kmbus_bus
+    frames_per_minute: { name: KM-BUS frames per minute }
+    replies_per_minute: { name: KM-BUS replies per minute }
+    crc_errors: { name: KM-BUS CRC errors }
+    echo_errors: { name: KM-BUS echo errors }
+    unparsed_bytes: { name: KM-BUS unparsed bytes }
+    room_temperature_sent: { name: Room temperature sent }
+
+  # --- Outdoor unit; values are unknown when the controller has not read them for a minute
+  - platform: modbus_sniffer
+    name: Outdoor fan speed
+    register: 0x0169
+    unit_of_measurement: rpm
+    icon: mdi:fan
+    state_class: measurement
+    accuracy_decimals: 0
+  - platform: modbus_sniffer
+    name: Compressor speed
+    register: 0x0123
+    filters:
+      - multiply: 0.02
+    unit_of_measurement: "%"
+    icon: mdi:speedometer
+    state_class: measurement
+    accuracy_decimals: 0
+  # What the controller asks for, before the outdoor unit limits it to its minimum speed.
+  - platform: template
+    name: Compressor demand
+    lambda: |-
+      const auto run = id(outdoor_unit).get_register(0x015C), demand = id(outdoor_unit).get_register(0x01E3);
+      if (!run.has_value() || !demand.has_value()) return NAN;
+      return *run == 0 ? 0.0f : *demand / 50.0f;
+    unit_of_measurement: "%"
+    icon: mdi:speedometer-slow
+    state_class: measurement
+    accuracy_decimals: 0
+    update_interval: 10s
+  - platform: modbus_sniffer
+    name: Defrost time left
+    register: 0x1003
+    unit_of_measurement: s
+    device_class: duration
+    state_class: measurement
+    accuracy_decimals: 0
+  - platform: modbus_sniffer
+    name: Outdoor unit mains voltage
+    register: 0x0136
+    unit_of_measurement: V
+    device_class: voltage
+    state_class: measurement
+    accuracy_decimals: 0
+  - platform: modbus_sniffer
+    name: Outdoor unit mains current
+    register: 0x0137
+    filters:
+      - multiply: 0.01
+    unit_of_measurement: A
+    device_class: current
+    state_class: measurement
+    accuracy_decimals: 2
+
+binary_sensor:
+  - platform: kmbus
+    kmbus_id: kmbus_bus
+    answering: { name: Vitotrol answering }
+
+text_sensor:
+  - platform: kmbus
+    kmbus_id: kmbus_bus
+    status: { name: Vitotrol status }
+    last_poll: { name: KM-BUS last poll }
+  - platform: template
+    name: Outdoor unit state
+    icon: mdi:heat-pump-outline
+    update_interval: 10s
+    lambda: |-
+      const auto run_reg = id(outdoor_unit).get_register(0x015C), phase_reg = id(outdoor_unit).get_register(0x012F);
+      if (!run_reg.has_value() || !phase_reg.has_value()) return {"unknown"};
+      const int run = *run_reg, phase = *phase_reg;
+      if (phase == 4 || phase == 5) return {"defrosting"};
+      switch (run) {
+        case 1: return {"start requested"};
+        case 5: return {"starting"};
+        case 3: return {"running"};
+        case 0:
+          if (phase == 14 || phase == 9) return {"stopping"};
+          if (phase == 0) return {"restart delay"};
+          return {"standby"};
+      }
+      return {"code " + std::to_string(run) + "/" + std::to_string(phase)};
+
+switch:
+  # Off after the first flash: the node stays silent on the KM-BUS until you turn this on.
+  - platform: kmbus
+    kmbus_id: kmbus_bus
+    respond: { name: Vitotrol respond }

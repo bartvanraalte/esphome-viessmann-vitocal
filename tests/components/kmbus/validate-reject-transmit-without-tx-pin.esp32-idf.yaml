@@ -1,0 +1,8 @@
+# expect: Component kmbus requires uart referenced by uart_id to declare a tx_pin
+uart:
+  rx_pin: GPIO16
+  baud_rate: 1200
+  parity: EVEN
+
+kmbus:
+  transmit: true

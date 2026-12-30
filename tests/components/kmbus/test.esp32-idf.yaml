@@ -1,0 +1,2 @@
+packages:
+  kmbus: !include common.yaml

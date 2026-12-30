@@ -1,0 +1,8 @@
+# expect: set 'transmit: true' to answer on the bus
+uart:
+  rx_pin: GPIO16
+  tx_pin: GPIO17
+  baud_rate: 1200
+  parity: EVEN
+
+kmbus:

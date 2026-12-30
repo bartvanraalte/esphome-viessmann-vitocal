@@ -1,0 +1,151 @@
+# One of everything the vitotronic component offers, as on the Vitocal 222-A node.
+wifi:
+  ssid: test
+  password: password1
+
+api:
+  actions:
+    # The raw-read API as the node uses it: results are tied to the caller's own arguments.
+    - action: read_raw_batch
+      variables:
+        addresses: int[]
+        lengths: int[]
+      then:
+        - lambda: id(vito).request_raw_batch(addresses, lengths);
+        - wait_until:
+            condition:
+              lambda: return id(vito).raw_done(id(vito).raw_batch_key(addresses, lengths));
+            timeout: 90s
+        - api.respond:
+            success: !lambda return id(vito).raw_ok(id(vito).raw_batch_key(addresses, lengths));
+            error_message: !lambda return id(vito).raw_error(id(vito).raw_batch_key(addresses, lengths));
+    - action: read_raw
+      variables:
+        address: int
+        length: int
+      then:
+        - lambda: id(vito).request_raw_read(address, length);
+        - wait_until:
+            condition:
+              lambda: return id(vito).raw_done(id(vito).raw_key(address, length));
+            timeout: 10s
+
+time:
+  - platform: homeassistant
+    id: ha_time
+
+uart:
+  id: optolink_uart
+  tx_pin: GPIO17
+  rx_pin: GPIO16
+  baud_rate: 4800
+  data_bits: 8
+  parity: EVEN
+  stop_bits: 2
+
+vitotronic:
+  id: vito
+  expected_device_id: 0x204D
+  min_write_interval: 15s
+  max_writes_per_day: 50
+  on_write:
+    - logger.log:
+        format: "%s (%s)"
+        args: [message.c_str(), 'ok ? "ok" : "failed"']
+
+sensor:
+  - platform: vitotronic
+    name: Outside temperature
+    address: 0x01C1
+    length: 3
+    value_type: s16
+    scale: 0.1
+    unit_of_measurement: "°C"
+    status_bit_start: 20
+    status_bit_length: 4
+  # Same address and length: shares the read above.
+  - platform: vitotronic
+    name: Outside temperature status
+    address: 0x01C1
+    length: 3
+    bit_start: 20
+    bit_length: 4
+    update_interval: 300s
+  - platform: vitotronic
+    name: Compressor starts
+    address: 0x0500
+    value_type: u32
+
+binary_sensor:
+  - platform: vitotronic
+    type: connected
+    name: Optolink connected
+  - platform: vitotronic
+    name: Compressor
+    address: 0x0480
+  - platform: vitotronic
+    name: Secondary pump
+    address: 0xB420
+    length: 2
+    bit_start: 8
+    bit_length: 1
+
+text_sensor:
+  - platform: vitotronic
+    type: device_info
+    name: Device info
+  - platform: vitotronic
+    type: last_write
+    name: Last write
+  - platform: vitotronic
+    type: raw
+    name: Raw block
+    address: 0x00F8
+    length: 4
+  - platform: vitotronic
+    type: enum
+    name: Operating mode
+    address: 0xB000
+    map: {0: "Standby", 1: "DHW", 2: "Heating and DHW"}
+  - platform: vitotronic
+    type: clock
+    name: Controller clock
+    time_id: ha_time
+    max_drift: 60s
+  - platform: vitotronic
+    type: time_program
+    name: DHW time program
+    address: 0x92E0
+    writable: true
+    levels: {0: "Off", 1: "Top", 2: "Standard", 3: "Setpoint 2"}
+
+number:
+  - platform: vitotronic
+    name: Normal room temperature
+    address: 0x2000
+    value_type: u8
+    min_value: 10
+    max_value: 30
+    step: 1
+  - platform: vitotronic
+    name: Target delta-T
+    address: 0x7347
+    value_type: u16
+    scale: 0.1
+    min_value: 3
+    max_value: 8
+    step: 0.1
+
+select:
+  - platform: vitotronic
+    name: Pump operating mode
+    address: 0x7340
+    map: {2: "Fixed speed", 3: "Delta-T"}
+
+switch:
+  - platform: vitotronic
+    type: writes_allowed
+    name: Writes allowed
+  - platform: vitotronic
+    name: DHW with electric heating
+    address: 0x6015

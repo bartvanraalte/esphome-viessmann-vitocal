@@ -1,0 +1,6 @@
+# expect: Component kmbus requires parity EVEN
+uart:
+  rx_pin: GPIO16
+  baud_rate: 1200
+
+kmbus:

@@ -1,0 +1,122 @@
+# Optolink node: an ESP32 with an infrared head on the front of the Vitotronic controller.
+# Reads temperatures, outputs, energy and counters. Read only as it stands; see "packages" below.
+#
+# Copy secrets.yaml.example to secrets.yaml first.
+
+esphome:
+  name: vitocal-optolink
+  friendly_name: Vitocal
+
+esp32:
+  board: esp32dev
+  framework:
+    type: esp-idf
+
+logger:
+
+api:
+  encryption:
+    key: !secret api_encryption_key
+  actions:
+    # Read any address without flashing again, e.g. address: 0x00F8, length: 4. Returns the bytes as hex.
+    # One raw read runs at a time; a call made while another is running gets an error.
+    - action: read_raw
+      variables:
+        address: int
+        length: int
+      then:
+        - lambda: id(vito).request_raw_read(address, length);
+        - wait_until:
+            condition:
+              lambda: return id(vito).raw_done(id(vito).raw_key(address, length));
+            timeout: 10s
+        - api.respond:
+            success: !lambda |-
+              const uint32_t key = id(vito).raw_key(address, length);
+              return id(vito).raw_ok(key) && id(vito).raw_items()[0].ok;
+            error_message: !lambda |-
+              const uint32_t key = id(vito).raw_key(address, length);
+              if (!id(vito).raw_done(key)) return std::string("no answer from the controller in time");
+              if (!id(vito).raw_ok(key)) return id(vito).raw_error(key);
+              return id(vito).raw_items()[0].ok ? std::string() : id(vito).raw_items()[0].result;
+            data: !lambda |-
+              const uint32_t key = id(vito).raw_key(address, length);
+              if (id(vito).raw_ok(key) && id(vito).raw_items()[0].ok)
+                root["hex"] = id(vito).raw_items()[0].result;
+
+ota:
+  - platform: esphome
+    encryption:
+
+wifi:
+  ssid: !secret wifi_ssid
+  password: !secret wifi_password
+  ap:
+    password: !secret ap_password
+
+captive_portal:
+
+external_components:
+  - source:
+      type: local
+      path: ../components
+    components: [vitotronic]
+
+# The infrared head. TX and RX pins are your choice; the serial format is fixed.
+uart:
+  id: optolink_uart
+  tx_pin: GPIO17
+  rx_pin: GPIO16
+  baud_rate: 4800
+  data_bits: 8
+  parity: EVEN
+  stop_bits: 2
+
+vitotronic:
+  id: vito
+  # The controller must report this id at 0x00F8, otherwise writes stay locked. 0x204D = Vitotronic 200 WO1C.
+  expected_device_id: 0x204D
+  min_write_interval: 60s # per address
+  max_writes_per_day: 20 # all addresses together
+
+packages:
+  read: !include ../packages/vitotronic-204d.yaml
+  # Uncomment to be able to change settings. Read docs/optolink.md, "Write protection", first.
+  # write: !include ../packages/vitotronic-204d-writable.yaml
+
+switch:
+  # Master switch for every write to the controller. Off on first boot.
+  - platform: vitotronic
+    type: writes_allowed
+    name: Writes allowed
+
+binary_sensor:
+  - platform: vitotronic
+    type: connected
+    name: Optolink connected
+
+text_sensor:
+  - platform: vitotronic
+    type: device_info
+    name: Device info
+  - platform: vitotronic
+    type: last_write
+    name: Last write
+  # Weekly programme for DHW, shown as text. `writable: true` would also need an action, see docs/optolink.md.
+  - platform: vitotronic
+    type: time_program
+    name: DHW time program
+    address: 0x92E0
+    levels: {0: "Off", 1: "Top", 2: "Standard", 3: "Setpoint 2"}
+
+sensor:
+  - platform: template
+    name: COP
+    icon: mdi:heat-pump
+    accuracy_decimals: 2
+    state_class: measurement
+    update_interval: 30s
+    lambda: |-
+      const float power = id(vito_compressor_power).state, heat = id(vito_heat_output).state;
+      if (std::isnan(power) || std::isnan(heat) || power < 100) return NAN;
+      return heat / power;

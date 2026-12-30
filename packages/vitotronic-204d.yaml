@@ -1,0 +1,309 @@
+# Datapoints of a Vitotronic 200 WO1C (device id 0x204D) on a Vitocal 222-A, for the vitotronic component.
+# The set is a selection of values that were checked on one installation. Every address and scale is specific to
+# this controller: don't use this package on another device id without checking each value.
+# Expects the hub id `vito`. Read only: the writable settings are in vitotronic-204d-writable.yaml.
+
+sensor:
+  # Temperatures. The sensor status sits next to the value; a missing sensor shows as unknown.
+  - platform: vitotronic
+    name: "Outside temperature"
+    address: 0x01C1
+    length: 3
+    status_bit_start: 20
+    status_bit_length: 4
+    value_type: s16
+    scale: 0.1
+    unit_of_measurement: "°C"
+    device_class: temperature
+    state_class: measurement
+    accuracy_decimals: 1
+    update_interval: 60s
+  - platform: vitotronic
+    name: "Air inlet temperature"
+    address: 0x01C3
+    length: 3
+    status_bit_start: 20
+    status_bit_length: 4
+    value_type: s16
+    scale: 0.1
+    unit_of_measurement: "°C"
+    device_class: temperature
+    state_class: measurement
+    accuracy_decimals: 1
+    update_interval: 60s
+  - platform: vitotronic
+    name: "Flow temperature"
+    address: 0xB402
+    id: vito_flow_temperature
+    length: 3
+    status_bit_start: 20
+    status_bit_length: 4
+    value_type: s16
+    scale: 0.1
+    unit_of_measurement: "°C"
+    device_class: temperature
+    state_class: measurement
+    accuracy_decimals: 1
+    update_interval: 30s
+  - platform: vitotronic
+    name: "Return temperature"
+    address: 0xB403
+    id: vito_return_temperature
+    length: 3
+    status_bit_start: 20
+    status_bit_length: 4
+    value_type: s16
+    scale: 0.1
+    unit_of_measurement: "°C"
+    device_class: temperature
+    state_class: measurement
+    accuracy_decimals: 1
+    update_interval: 30s
+  - platform: vitotronic
+    name: "DHW temperature top"
+    address: 0x01CD
+    length: 3
+    status_bit_start: 20
+    status_bit_length: 4
+    value_type: s16
+    scale: 0.1
+    unit_of_measurement: "°C"
+    device_class: temperature
+    state_class: measurement
+    accuracy_decimals: 1
+    update_interval: 60s
+  - platform: vitotronic
+    name: "Condensation temperature"
+    address: 0xB408
+    length: 3
+    status_bit_start: 20
+    status_bit_length: 4
+    value_type: s16
+    scale: 0.1
+    unit_of_measurement: "°C"
+    device_class: temperature
+    state_class: measurement
+    accuracy_decimals: 1
+    update_interval: 30s
+  - platform: vitotronic
+    name: "Flow temperature setpoint"
+    address: 0x1800
+    value_type: s16
+    scale: 0.1
+    unit_of_measurement: "°C"
+    device_class: temperature
+    state_class: measurement
+    accuracy_decimals: 1
+    update_interval: 60s
+  # Known only while a remote control (a real or an emulated Vitotrol) reports it.
+  - platform: vitotronic
+    name: "Remote room temperature HC1"
+    address: 0x01D6
+    length: 3
+    status_bit_start: 20
+    status_bit_length: 4
+    value_type: s16
+    scale: 0.1
+    unit_of_measurement: "°C"
+    device_class: temperature
+    state_class: measurement
+    accuracy_decimals: 1
+    update_interval: 60s
+  # Outputs in percent; the second byte is a status, 0 = valid.
+  - platform: vitotronic
+    name: "Fan speed"
+    address: 0xB420
+    length: 2
+    value_type: u8
+    status_bit_start: 8
+    status_bit_length: 8
+    unit_of_measurement: "%"
+    state_class: measurement
+    accuracy_decimals: 0
+    update_interval: 30s
+  - platform: vitotronic
+    name: "Secondary pump speed"
+    address: 0xB421
+    length: 2
+    value_type: u8
+    status_bit_start: 8
+    status_bit_length: 8
+    unit_of_measurement: "%"
+    state_class: measurement
+    accuracy_decimals: 0
+    update_interval: 30s
+  - platform: vitotronic
+    name: "Compressor output"
+    address: 0xB423
+    length: 2
+    value_type: u8
+    status_bit_start: 8
+    status_bit_length: 8
+    unit_of_measurement: "%"
+    state_class: measurement
+    accuracy_decimals: 0
+    update_interval: 30s
+  # Power and energy: the controller's own calculation, not a meter.
+  - platform: vitotronic
+    name: "Heat output"
+    id: vito_heat_output
+    address: 0x16A0
+    value_type: u32
+    unit_of_measurement: W
+    device_class: power
+    state_class: measurement
+    accuracy_decimals: 0
+    update_interval: 30s
+  - platform: vitotronic
+    name: "Compressor electrical power"
+    id: vito_compressor_power
+    address: 0x16A4
+    value_type: u32
+    unit_of_measurement: W
+    device_class: power
+    state_class: measurement
+    accuracy_decimals: 0
+    update_interval: 30s
+  - platform: vitotronic
+    name: "Heat produced for heating"
+    address: 0x1640
+    value_type: u32
+    unit_of_measurement: kWh
+    device_class: energy
+    state_class: total_increasing
+    accuracy_decimals: 0
+    update_interval: 900s
+  - platform: vitotronic
+    name: "Electricity used for heating"
+    address: 0x1660
+    value_type: u32
+    unit_of_measurement: kWh
+    device_class: energy
+    state_class: total_increasing
+    accuracy_decimals: 0
+    update_interval: 900s
+  - platform: vitotronic
+    name: "Electricity used for DHW"
+    address: 0x1670
+    value_type: u32
+    unit_of_measurement: kWh
+    device_class: energy
+    state_class: total_increasing
+    accuracy_decimals: 0
+    update_interval: 900s
+  - platform: vitotronic
+    name: "Annual performance factor"
+    address: 0x1680
+    value_type: u8
+    scale: 0.1
+    state_class: measurement
+    accuracy_decimals: 1
+    update_interval: 1800s
+  - platform: vitotronic
+    name: "Annual performance factor heating"
+    address: 0x1681
+    value_type: u8
+    scale: 0.1
+    state_class: measurement
+    accuracy_decimals: 1
+    update_interval: 1800s
+  - platform: vitotronic
+    name: "Annual performance factor DHW"
+    address: 0x1682
+    value_type: u8
+    scale: 0.1
+    state_class: measurement
+    accuracy_decimals: 1
+    update_interval: 1800s
+  # Counters
+  - platform: vitotronic
+    name: "Compressor starts"
+    address: 0x0500
+    value_type: u32
+    state_class: total_increasing
+    accuracy_decimals: 0
+    update_interval: 900s
+  - platform: vitotronic
+    name: "Electric heater stage 1 starts"
+    address: 0x0508
+    value_type: u32
+    state_class: total_increasing
+    accuracy_decimals: 0
+    update_interval: 900s
+  - platform: vitotronic
+    name: "Electric heater stage 2 starts"
+    address: 0x0509
+    value_type: u32
+    state_class: total_increasing
+    accuracy_decimals: 0
+    update_interval: 900s
+  - platform: vitotronic
+    name: "Compressor hours"
+    address: 0x0580
+    value_type: u32
+    scale: 0.0002777777778 # seconds
+    unit_of_measurement: h
+    device_class: duration
+    state_class: total_increasing
+    accuracy_decimals: 1
+    update_interval: 900s
+  - platform: vitotronic
+    name: "Electric heater stage 1 hours"
+    address: 0x0588
+    value_type: u32
+    scale: 0.0002777777778 # seconds
+    unit_of_measurement: h
+    device_class: duration
+    state_class: total_increasing
+    accuracy_decimals: 1
+    update_interval: 900s
+  - platform: vitotronic
+    name: "Electric heater stage 2 hours"
+    address: 0x0589
+    value_type: u32
+    scale: 0.0002777777778 # seconds
+    unit_of_measurement: h
+    device_class: duration
+    state_class: total_increasing
+    accuracy_decimals: 1
+    update_interval: 900s
+  # Heating curve of heating circuit 1
+  - platform: vitotronic
+    name: "Heating curve level HC1"
+    address: 0x2006
+    value_type: s16
+    scale: 0.1
+    unit_of_measurement: K
+    accuracy_decimals: 1
+    update_interval: 300s
+  - platform: vitotronic
+    name: "Heating curve slope HC1"
+    address: 0x2007
+    value_type: s16
+    scale: 0.1
+    accuracy_decimals: 1
+    update_interval: 300s
+
+binary_sensor:
+  - platform: vitotronic
+    name: "Compressor"
+    address: 0x0480
+    update_interval: 30s
+  - platform: vitotronic
+    name: "Secondary pump"
+    address: 0x0484
+    length: 1
+    bit_start: 7
+    bit_length: 1
+    update_interval: 30s
+  - platform: vitotronic
+    name: "3-way valve on DHW"
+    address: 0x0494
+    length: 1
+    bit_start: 7
+    bit_length: 1
+    update_interval: 30s
+  - platform: vitotronic
+    name: "Defrosting"
+    address: 0xB446
+    update_interval: 30s

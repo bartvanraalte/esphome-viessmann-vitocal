@@ -1,0 +1,19 @@
+# expect: vitotrol needs 'transmit: true'
+api:
+wifi:
+  ssid: test
+  password: password1
+
+uart:
+  rx_pin: GPIO16
+  baud_rate: 1200
+  parity: EVEN
+
+sensor:
+  - platform: homeassistant
+    id: room
+    entity_id: sensor.room
+
+kmbus:
+  vitotrol:
+    room_temperature: room

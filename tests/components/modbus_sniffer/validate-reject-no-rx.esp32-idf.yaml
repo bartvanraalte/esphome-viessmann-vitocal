@@ -1,0 +1,7 @@
+# expect: requires uart referenced by uart_id to declare a rx_pin
+uart:
+  tx_pin: GPIO17
+  baud_rate: 19200
+
+modbus_sniffer:
+  address: 30

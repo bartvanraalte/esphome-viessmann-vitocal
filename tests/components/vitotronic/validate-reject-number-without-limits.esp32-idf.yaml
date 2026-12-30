@@ -1,0 +1,17 @@
+# expect: required key not provided
+uart:
+  tx_pin: GPIO17
+  rx_pin: GPIO16
+  baud_rate: 4800
+  parity: EVEN
+  stop_bits: 2
+
+vitotronic:
+  expected_device_id: 0x204D
+
+number:
+  - platform: vitotronic
+    name: Normal room temperature
+    address: 0x2000
+    value_type: u8
+    step: 1

@@ -1,0 +1,74 @@
+# Everything the kmbus component offers: one bus answering as a Vitotrol with every entity, one receive only.
+wifi:
+  ssid: test
+  password: password1
+
+api:
+
+uart:
+  - id: uart_a
+    baud_rate: 1200
+    parity: EVEN
+    rx_pin:
+      number: GPIO16
+      mode: { input: true, pullup: true }
+    tx_pin: GPIO17
+  - id: uart_b
+    baud_rate: 1200
+    parity: EVEN
+    rx_pin: GPIO18
+
+kmbus:
+  - id: bus_a
+    uart_id: uart_a
+    transmit: true
+    reply_delay: 5ms
+    echo: false
+    vitotrol:
+      room_temperature: room
+      desired_temperature: desired
+      timeout: 10min
+      slot: 1
+      type_id: 0x34
+      serial: [0x00, 0x05]
+      register_00: 0x01
+    ea1:
+      slot: 0x12
+  - id: bus_b
+    uart_id: uart_b
+
+sensor:
+  - platform: homeassistant
+    id: room
+    entity_id: sensor.room_temperature
+  - platform: homeassistant
+    id: desired
+    entity_id: input_number.desired
+  - platform: kmbus
+    kmbus_id: bus_a
+    frames_per_minute: { name: Frames per minute }
+    replies_per_minute: { name: Replies per minute }
+    crc_errors: { name: CRC errors }
+    echo_errors: { name: Echo errors }
+    unparsed_bytes: { name: Unparsed bytes }
+    room_temperature_sent: { name: Room temperature sent }
+  - platform: kmbus
+    kmbus_id: bus_b
+    frames_per_minute: { name: Frames per minute B }
+
+binary_sensor:
+  - platform: kmbus
+    kmbus_id: bus_a
+    answering: { name: Answering }
+
+text_sensor:
+  - platform: kmbus
+    kmbus_id: bus_a
+    status: { name: Status }
+    last_poll: { name: Last poll }
+
+switch:
+  - platform: kmbus
+    kmbus_id: bus_a
+    respond: { name: Respond }
+    ea1_respond: { name: EA1 respond }

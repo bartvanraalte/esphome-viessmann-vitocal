@@ -1,0 +1,71 @@
+# Everything the modbus_sniffer component offers: one bus with every entity, one without a tx_pin and nothing else.
+wifi:
+  ssid: test
+  password: password1
+
+api:
+
+uart:
+  - id: uart_a
+    baud_rate: 19200
+    parity: EVEN
+    rx_pin: GPIO16
+    tx_pin: GPIO17
+  - id: uart_b
+    baud_rate: 9600
+    rx_pin: GPIO18
+
+modbus_sniffer:
+  - id: sniff_a
+    uart_id: uart_a
+    address: 30
+    timeout: 30s
+    update_interval: 5s
+    registers: [0x015C, 0x012F]
+  - id: sniff_b
+    uart_id: uart_b
+    address: 1
+
+sensor:
+  - platform: modbus_sniffer
+    modbus_sniffer_id: sniff_a
+    name: Fan speed
+    register: 0x0169
+  - platform: modbus_sniffer
+    modbus_sniffer_id: sniff_a
+    name: Signed
+    register: 0x0100
+    value_type: s_word
+    filters:
+      - multiply: 0.1
+  - platform: modbus_sniffer
+    modbus_sniffer_id: sniff_a
+    type: frames
+    name: Frames
+  - platform: modbus_sniffer
+    modbus_sniffer_id: sniff_a
+    type: other_frames
+    name: Other frames
+  - platform: modbus_sniffer
+    modbus_sniffer_id: sniff_a
+    type: unparsed_bytes
+    name: Unparsed bytes
+  - platform: template
+    name: From a lambda
+    lambda: |-
+      auto v = id(sniff_a).get_register(0x015C);
+      return v.has_value() ? *v : NAN;
+
+text_sensor:
+  - platform: modbus_sniffer
+    modbus_sniffer_id: sniff_a
+    last_other_frame: { name: Last other frame }
+
+switch:
+  - platform: template
+    name: Log frames
+    optimistic: true
+    on_turn_on:
+      - lambda: id(sniff_a).set_log_frames(true);
+    on_turn_off:
+      - lambda: id(sniff_a).set_log_frames(false);

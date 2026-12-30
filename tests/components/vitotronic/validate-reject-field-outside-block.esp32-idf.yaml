@@ -1,0 +1,18 @@
+# expect: field does not fit in a 3-byte block
+uart:
+  tx_pin: GPIO17
+  rx_pin: GPIO16
+  baud_rate: 4800
+  parity: EVEN
+  stop_bits: 2
+
+vitotronic:
+  expected_device_id: 0x204D
+
+sensor:
+  - platform: vitotronic
+    name: Outside temperature
+    address: 0x01C1
+    length: 3
+    offset: 2
+    value_type: s16

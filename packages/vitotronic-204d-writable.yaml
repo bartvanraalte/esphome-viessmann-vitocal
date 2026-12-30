@@ -1,0 +1,74 @@
+# Writable settings of a Vitotronic 200 WO1C (device id 0x204D) on a Vitocal 222-A. Read docs/optolink.md, "Write
+# protection", first. Nothing is written until the "Writes allowed" switch is turned on; it starts off.
+# The limits are deliberately narrower than what the controller takes. Expects the hub id `vito`.
+
+number:
+  # While a remote control is registered it owns the normal room setpoint and overwrites this value.
+  - platform: vitotronic
+    name: "Normal room setpoint HC1"
+    address: 0x2000
+    value_type: s16
+    scale: 0.1
+    min_value: 10
+    max_value: 30
+    step: 1
+    mode: box
+    unit_of_measurement: "°C"
+    device_class: temperature
+    update_interval: 60s
+  - platform: vitotronic
+    name: "Reduced room setpoint HC1"
+    address: 0x2001
+    value_type: s16
+    scale: 0.1
+    min_value: 10
+    max_value: 30
+    step: 1
+    mode: box
+    unit_of_measurement: "°C"
+    device_class: temperature
+    update_interval: 60s
+  - platform: vitotronic
+    name: "DHW setpoint"
+    address: 0x6000
+    value_type: s16
+    scale: 0.1
+    min_value: 10
+    max_value: 60
+    step: 1
+    mode: box
+    unit_of_measurement: "°C"
+    device_class: temperature
+    update_interval: 60s
+  - platform: vitotronic
+    name: "DHW setpoint 2"
+    address: 0x600C
+    value_type: s16
+    scale: 0.1
+    min_value: 10
+    max_value: 60
+    step: 1
+    mode: box
+    unit_of_measurement: "°C"
+    device_class: temperature
+    update_interval: 60s
+
+select:
+  - platform: vitotronic
+    name: "Operating mode HC1"
+    address: 0xB000
+    length: 1
+    bit_start: 4
+    bit_length: 4
+    update_interval: 60s
+    map: {0: "Standby", 1: "DHW only", 2: "Heating, cooling and DHW"}
+
+switch:
+  # One-off DHW heating to setpoint 2; the controller switches it off again when done.
+  - platform: vitotronic
+    name: "One-time DHW heating"
+    address: 0xB020
+    length: 1
+    bit_start: 6
+    bit_length: 1
+    update_interval: 60s

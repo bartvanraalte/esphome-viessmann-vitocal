@@ -1,0 +1,9 @@
+# expect: Component vitotronic requires parity EVEN
+uart:
+  tx_pin: GPIO17
+  rx_pin: GPIO16
+  baud_rate: 4800
+  stop_bits: 2
+
+vitotronic:
+  expected_device_id: 0x204D
